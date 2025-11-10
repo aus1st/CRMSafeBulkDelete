@@ -62,7 +62,8 @@ namespace CRMSafeBulkDelete.Services
                 _logger.Info($"Endpoint: {organizationUri}");
 
                 var credentials = new ClientCredentials();
-                credentials.Windows.ClientCredential = new System.Net.NetworkCredential(username, password, domain);
+                //credentials.Windows.ClientCredential = new System.Net.NetworkCredential(username, password, domain);
+                credentials.Windows.ClientCredential = new System.Net.NetworkCredential(username, password);
 
                 _proxy = new OrganizationServiceProxy(organizationUri, null, credentials, null);
                 _proxy.EnableProxyTypes(); // Required for early-bound, safe for late-bound

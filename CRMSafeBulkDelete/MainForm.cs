@@ -19,7 +19,7 @@ namespace CRMSafeBulkDelete
         private IBulkDeleteService _bulkDeleteService;
         private readonly ILogger _logger;
         private readonly IEntityValidator _entityValidator;
-
+        private string crmUrl;
 
         private bool DesignMode
         {
@@ -32,6 +32,10 @@ namespace CRMSafeBulkDelete
         public MainForm()
         {
             InitializeComponent();
+            
+             crmUrl =  ConfigurationManager.AppSettings["CrmUrl"];
+            txtCrmUrl.Text = crmUrl;
+            txtCrmUrl.Enabled = false;
 
             if (!DesignMode)
             {
@@ -52,7 +56,7 @@ namespace CRMSafeBulkDelete
             _crmService = new CrmService(_logger);
             //txtCrmUrl.Text = ConfigurationManager.AppSettings["CrmUrl"];
 
-            if (_crmService.Connect(ConfigurationManager.AppSettings["CrmUrl"])) // No URL param
+            if (_crmService.Connect(crmUrl)) // No URL param
             {
                 _bulkDeleteService = new BulkDeleteService(_crmService, _logger);
                 btnDelete.Enabled = true;
@@ -65,7 +69,7 @@ namespace CRMSafeBulkDelete
             }
         }
 
-        private void BtnValidate_Click(object sender, EventArgs e)
+        private async void BtnValidate_Click(object sender, EventArgs e)
         {
             if (_crmService == null || !_crmService.IsConnected)
             {
