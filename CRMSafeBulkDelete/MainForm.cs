@@ -78,8 +78,14 @@ namespace CRMSafeBulkDelete
             }
 
             var entities = ParseEntities();
-            var dangerous = entities.Where(x => !_entityValidator.IsEntitySafe(x)).ToList();
+            if (!entities.Any())
+            {
+                MessageBox.Show("Please enter at least one entity name.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
 
+            // 🔒 Safety Check: Block dangerous entities first
+            var dangerous = entities.Where(x => !_entityValidator.IsEntitySafe(x)).ToList();
             if (dangerous.Any())
             {
                 var message = $"❌ DANGEROUS ENTITIES DETECTED:\n{string.Join("\n", dangerous)}\n\n" +
@@ -89,79 +95,70 @@ namespace CRMSafeBulkDelete
                 return;
             }
 
-            // Validate entities exist in CRM using RetrieveEntityRequest
-            var invalid = new List<string>();
-            foreach (var entity in entities)
+            // 🚦 Validation in progress
+            btnValidate.Enabled = false;
+            btnDelete.Enabled = false;
+            _logger.Info($"Validating {entities.Length} entities...");
+
+            try
             {
-                try
-                {
-                    // ✅ CORRECT USAGE: Use RetrieveEntityRequest
-                    var request = new RetrieveEntityRequest
-                    {
-                        LogicalName = entity,
-                        EntityFilters = Microsoft.Xrm.Sdk.Metadata.EntityFilters.Entity
-                    };
+                var results = new List<string>();
+                var whereClause = txtWhereClause.Text;
 
-                    var response = (RetrieveEntityResponse)_crmService.OrganizationService.Execute(request);
-                    // If we get here, entity exists
-                }
-                catch (Exception ex)
+                // ✅ Sequential (not parallel) counting — avoids "disposed object" errors
+                foreach (var entity in entities)
                 {
-                    // Check if it's a "entity not found" error
-                    if (ex.Message.Contains("does not exist") || ex.Message.Contains("not found"))
+                    try
                     {
-                        invalid.Add(entity);
+                        _logger.Info($"Counting records for {entity}...");
+                        int count = await _bulkDeleteService.GetRecordCountAsync(entity, whereClause);
+                        results.Add($"{entity}: {count:N0} records");
                     }
-                    else
+                    catch (Exception ex)
                     {
-                        // Other errors - log but don't block
-                        _logger.Warning($"Warning checking entity {entity}: {ex.Message}");
+                        // Handle AggregateQueryRecordLimit, connectivity, etc.
+                        string errorMsg = ex.Message;
+                        if (ex.Message.Contains("AggregateQueryRecordLimit"))
+                            errorMsg = "Aggregate limit exceeded (large entity)";
+                        else if (ex.Message.Contains("disposed"))
+                            errorMsg = "Service connection lost — reconnect and retry";
+
+                        results.Add($"{entity}: ❌ {errorMsg}");
+                        _logger.Error($"Validation failed for {entity}: {ex.Message}");
                     }
                 }
+
+                // ✅ Update UI on main thread
+                this.Invoke(new Action(() =>
+                {
+                    var summary = $"✅ VALIDATION COMPLETE ({DateTime.Now:HH:mm:ss})\n\n" +
+                                 string.Join("\n", results) + "\n\n" +
+                                 (chkDeleteAll.Checked
+                                     ? "⚠️ MODE: DELETE ALL RECORDS"
+                                     : $"FilterWhere: {whereClause}");
+
+                    MessageBox.Show(summary, "Validation Results",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                    btnDelete.Enabled = true; // Re-enable after validation
+                }));
             }
-
-            if (invalid.Any())
+            catch (Exception ex)
             {
-                MessageBox.Show($"❌ Invalid entities: {string.Join(", ", invalid)}", "Validation Failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
+                this.Invoke(new Action(() =>
+                {
+                    MessageBox.Show($"Validation failed unexpectedly:\n{ex.Message}",
+                        "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    btnDelete.Enabled = true;
+                }));
             }
-
-            // Show record counts
-            var whereClause = txtWhereClause.Text;
-            var countTasks = entities.Select(async entity => {
-                try
-                {
-                    var count = await _bulkDeleteService.GetRecordCountAsync(entity, whereClause);
-                    return $"{entity}: {count:N0} records";
-                }
-                catch (Exception ex)
-                {
-                    return $"{entity}: ERROR - {ex.Message}";
-                }
-            });
-
-            // Execute validation asynchronously
-            Task.Run(async () => {
-                try
-                {
-                    var results = await Task.WhenAll(countTasks);
-                    var message = $"✅ VALID ENTITIES:\n{string.Join("\n", results)}\n\nReady to delete!";
-
-                    // Update UI on main thread
-                    this.Invoke(new Action(() => {
-                        MessageBox.Show(message, "Validation Passed", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    }));
-                }
-                catch (Exception ex)
-                {
-                    this.Invoke(new Action(() => {
-                        MessageBox.Show($"Validation error: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    }));
-                }
-            });
+            finally
+            {
+                btnValidate.Enabled = true;
+            }
         }
 
-       
+
 
         private string[] ParseEntities()
         {
