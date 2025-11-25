@@ -153,21 +153,23 @@ namespace CRMSafeBulkDelete.Services
 
                 var request = new BulkDeleteRequest
                 {
-                    JobName = jobName,
-                    QuerySet = new[] { query }, // Required
-                    SendEmailNotification = false,
-                    ToRecipients = new Guid[0], // Required
-                    CCRecipients = new Guid[0], // Required
-                    RecurrencePattern = string.Empty,
-                    StartDateTime = DateTime.Now
+                    QuerySet = new[] { query },                 
+                    StartDateTime = DateTime.Now,                
+                    RecurrencePattern = string.Empty,            
+                    SendEmailNotification = false,               
+                    JobName = jobName,                          
+                    ToRecipients = new Guid[0],                 
+                    CCRecipients = new Guid[0]                  
                 };
 
                 var response = await Task.Run(() => (BulkDeleteResponse)_crmService.OrganizationService.Execute(request));
+                _logger.Success($"Bulk delete job created: {response.JobId}");
                 return response.JobId;
             }
             catch (Exception ex)
             {
-                _logger.Error($"Bulk delete failed: {ex.Message}");
+                _logger.Error($"Failed to start bulk delete for {entityName}: {ex.Message}");
+                //_logger.Error($"Bulk delete failed: {ex.Message}");
                 throw;
             }
         }

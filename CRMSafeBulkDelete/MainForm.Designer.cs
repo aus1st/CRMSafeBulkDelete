@@ -7,6 +7,8 @@ namespace CRMSafeBulkDelete
     partial class MainForm
     {
 
+
+
         private System.ComponentModel.IContainer components = null;
         private TextBox txtCrmUrl;
         private Button btnConnect;
@@ -23,18 +25,15 @@ namespace CRMSafeBulkDelete
         private CheckBox chkDeleteAll;
         private Label lblWarning;
         private Button btnPreviewCount;
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing && (components != null))
-            {
-                components.Dispose();
-            }
-            base.Dispose(disposing);
-        }
+        private CheckBox chkSkipCount;
+        
+
+    
 
 
         private void InitializeComponent()
         {
+
             // Form setup
             this.Text = "CRM Safe Bulk Delete";
             this.Size = new System.Drawing.Size(800, 600);
@@ -44,6 +43,8 @@ namespace CRMSafeBulkDelete
             var lblCrmUrl = new Label { Text = "CRM URL:", Location = new System.Drawing.Point(20, 20), AutoSize = true };
             txtCrmUrl = new TextBox { Location = new System.Drawing.Point(120, 20), Width = 500 };
             btnConnect = new Button { Text = "Connect", Location = new System.Drawing.Point(630, 20), Width = 80 };
+
+           
 
             // Entities
             var lblEntities = new Label { Text = "Entities (comma-separated):", Location = new System.Drawing.Point(20, 60), AutoSize = true };
@@ -55,6 +56,11 @@ namespace CRMSafeBulkDelete
             txtWhereClause = new TextBox { Location = new System.Drawing.Point(20, 170), Width = 700 };
             txtWhereClause.Text = "createdon le 2020-01-01T00:00:00Z";
 
+
+           
+           
+
+
             // Options
             chkLimit = new CheckBox { Text = "Limit records:", Location = new System.Drawing.Point(20, 215), AutoSize = true };
             txtLimit = new TextBox { Location = new System.Drawing.Point(140, 215), Width = 60 };
@@ -64,8 +70,8 @@ namespace CRMSafeBulkDelete
             txtEmail = new TextBox { Location = new System.Drawing.Point(340, 215), Width = 200 };
 
             // Buttons
-            btnValidate = new Button { Text = "Validate Entities", Location = new System.Drawing.Point(20, 250), Width = 120 };
-            btnDelete = new Button { Text = "Start Bulk Delete", Location = new System.Drawing.Point(150, 250), Width = 120 };
+            btnValidate = new Button { Text = "Validate Entities", Location = new System.Drawing.Point(20, 260), Width = 120 };
+            btnDelete = new Button { Text = "Start Bulk Delete", Location = new System.Drawing.Point(150, 260), Width = 120 };
             btnDelete.Enabled = false;
 
             chkDeleteAll = new CheckBox
@@ -83,6 +89,15 @@ namespace CRMSafeBulkDelete
                 AutoSize = true,
                 Visible = false
             };
+
+            chkSkipCount = new CheckBox
+            {
+                Text = "⚠️ Skip record count (for large entities)",
+                Location = new Point(20, 240),
+                AutoSize = true
+            };
+
+
 
             btnPreviewCount = new Button
             {
@@ -129,9 +144,21 @@ namespace CRMSafeBulkDelete
                 btnValidate, btnDelete,
                 lblStatus, lblLog, txtLog,
                 chkDeleteAll, lblWarning, btnPreviewCount
+                ,chkSkipCount
             });
         }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && (components != null))
+            {
+                components.Dispose();
+            }
+            base.Dispose(disposing);
+        }
     }
+
+    
 
 }
 
